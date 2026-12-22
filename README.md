@@ -1,85 +1,41 @@
 # Parallel & GPU Computing Lab
+## Performance Evaluation of 4000 × 4000 Matrix Multiplication
 
-## 4000 × 4000 Matrix Multiplication Performance Analysis
+### Project Overview
 
-A comparative implementation and performance study of **4000 × 4000 matrix multiplication** using four computing approaches:
+This project explores and compares four different approaches to performing large-scale matrix multiplication. The same 4000 × 4000 matrix multiplication workload is implemented using Sequential C, OpenMP, MPI and NVIDIA CUDA.
 
-- **Sequential C**
-- **OpenMP**
-- **MPI**
-- **CUDA**
+The primary goal is to understand how different computing architectures influence execution time, processing speed and computational performance.
 
-The project compares execution time, speedup, and computational throughput across CPU shared-memory, distributed-memory, and GPU-based implementations.
+### 1. Project Objectives
 
----
+- Develop a sequential matrix multiplication program using C.
+- Implement CPU-based parallel processing using OpenMP.
+- Distribute computation using MPI.
+- Perform GPU-accelerated computation using CUDA.
+- Measure and compare execution times.
+- Calculate speedup using sequential execution as the baseline.
+- Evaluate computational throughput in GFLOPS.
+- Verify the correctness of the computed matrix.
+- Analyse performance through graphs and experimental screenshots.
 
-## Table of Contents
+### 2. Problem Description
 
-1. [Executive Summary](#executive-summary)
-2. [Project Objectives](#project-objectives)
-3. [Problem Definition](#problem-definition)
-4. [Architectural Implementations](#architectural-implementations)
-5. [Experimental Configuration](#experimental-configuration)
-6. [Performance Benchmarks](#performance-benchmarks)
-7. [Performance Analysis](#performance-analysis)
-8. [Visualizations](#visualizations)
-9. [Source Code and Execution](#source-code-and-execution)
-10. [Repository Structure](#repository-structure)
-11. [Verification Results](#verification-results)
-12. [Architecture Comparison](#architecture-comparison)
-13. [Reproducibility](#reproducibility)
-14. [Conclusion](#conclusion)
+Matrix multiplication is a fundamental operation used in scientific computing, machine learning and several engineering applications.
 
----
-
-## Executive Summary
-
-This project implements matrix multiplication for a **4000 × 4000 matrix** using four different programming models.
-
-| Implementation | Execution Time | Speedup | GFLOPS | Result |
-|---|---:|---:|---:|---:|
-| Sequential C | 348.02 s | 1.00× | 0.37 | 4000.00 |
-| OpenMP | 132.46 s | 2.63× | 0.97 | 4000.00 |
-| MPI | 92.98 s | 3.74× | 1.38 | 4000.00 |
-| CUDA | 0.165 s | 2109.18× | 775.74 | 4000.00 |
-
-The same computational problem is therefore evaluated using sequential execution, shared-memory parallelism, distributed-memory parallelism, and GPU acceleration.
-
----
-
-## Project Objectives
-
-The main objectives are:
-
-- Implement matrix multiplication using Sequential C.
-- Parallelize the computation using OpenMP.
-- Distribute the computation using MPI.
-- Accelerate matrix multiplication using CUDA.
-- Measure execution time for each implementation.
-- Calculate speedup relative to the sequential implementation.
-- Compare computational throughput in GFLOPS.
-- Verify that all implementations produce the expected result.
-- Present the experimental results using graphs and screenshots.
-
----
-
-## Problem Definition
-
-Matrix multiplication is a computationally intensive operation.
-
-For matrices:
+For two matrices A and B, the resulting matrix C is calculated as:
 
 \[
 C = A \times B
 \]
 
-each element is calculated as:
+Each element is obtained using:
 
 \[
-C[i][j] = \sum_{k=0}^{N-1} A[i][k]B[k][j]
+C[i][j] = \sum_{k=0}^{N-1} A[i][k] \times B[k][j]
 \]
 
-For **N = 4000**, the computation requires approximately:
+For a matrix size of 4000 × 4000, the computation involves approximately:
 
 \[
 2N^3 = 128 \times 10^9
@@ -87,282 +43,180 @@ For **N = 4000**, the computation requires approximately:
 
 floating-point operations.
 
-The project investigates how different execution architectures affect the time required to perform this computation.
+This experiment examines how different parallel programming techniques can reduce the time required for this computation.
 
----
+### 3. Implementation Approaches
 
-# Architectural Implementations
+#### 3.1 Sequential C
 
-## 1. Sequential C
+The sequential implementation performs the complete matrix multiplication using a single CPU execution path.
 
-The sequential implementation performs matrix multiplication on a single CPU execution path.
+**Features:**
+- Serves as the baseline implementation.
+- Executes calculations sequentially.
+- Does not use parallel processing.
+- Provides the reference execution time for speedup calculations.
 
-### Characteristics
-
-- Baseline implementation
-- No parallel processing
-- Used as the reference for speedup calculations
-- Compiled using GCC
-
-### Compilation
-
+**Compilation:**
 ```bash
 gcc -O2 src/sequential/matrix_sequential.c -o sequential
 ```
 
-### Execution
-
+**Execution:**
 ```bash
 ./sequential
 ```
 
-### Output Verification
+#### 3.2 OpenMP
 
-![Sequential Matrix Multiplication](images/sequential.png)
+OpenMP is used to parallelise matrix multiplication through multiple threads running on a shared-memory CPU architecture.
 
----
+**Configuration:** 8 threads.
 
-## 2. OpenMP
-
-OpenMP uses shared-memory parallelism to distribute matrix multiplication across multiple CPU threads.
-
-The experiment uses:
-
-```bash
-export OMP_NUM_THREADS=8
-```
-
-### Compilation
-
+**Compilation:**
 ```bash
 gcc -O2 -fopenmp src/openmp/matrix_openmp.c -o openmp
 ```
 
-### Execution
-
+**Execution:**
 ```bash
 export OMP_NUM_THREADS=8
 ./openmp
 ```
 
-### Output
+#### 3.3 MPI
 
-![OpenMP Result](images/openmp.png)
+MPI (Message Passing Interface) distributes the computation across multiple processes. Each process performs a portion of the overall workload.
 
-### CPU Thread Utilization
+**Configuration:** 4 MPI processes.
 
-![OpenMP htop](images/openmp_htop.png)
-
----
-
-## 3. MPI
-
-MPI uses distributed-memory parallelism. The matrix computation is divided between multiple MPI processes.
-
-### Compilation
-
+**Compilation:**
 ```bash
 mpicc -O2 src/mpi/matrix_mpi.c -o mpi_matrix_mul
 ```
 
-### Execution
-
+**Execution:**
 ```bash
 mpirun -np 4 ./mpi_matrix_mul
 ```
 
-For a configured host file:
-
+For host-file configuration:
 ```bash
 mpirun --hostfile hostfile -np 4 ./mpi_matrix_mul
 ```
 
-### MPI Communication
+The project also includes MPI communication experiments using message passing and ping tests.
 
-![MPI Ping](images/mpi_ping.png)
+#### 3.4 CUDA
 
-![MPI Send Receive](images/mpi_send_recv.png)
+CUDA is used to execute matrix multiplication on an NVIDIA GPU. It allows multiple matrix calculations to run concurrently using GPU parallelism.
 
-### MPI Result
-
-![MPI Result](images/mpi_result.png)
-
----
-
-## 4. CUDA
-
-CUDA executes the matrix multiplication on an NVIDIA GPU.
-
-### Compilation
-
+**Compilation:**
 ```bash
 nvcc -O2 src/cuda/matrix_cuda.cu -o cuda_matrix_mul
 ```
 
-### Execution
-
+**Execution:**
 ```bash
 ./cuda_matrix_mul
 ```
 
-CUDA provides massive parallelism because many matrix elements can be calculated concurrently on the GPU.
-### CUDA Environment
-![CUDA Environment](images/cuda_environment.png)
+### 4. Experimental Configuration
 
-### CUDA Source Code
-![CUDA Source Code](images/cuda_source_code.png)
-
-### CUDA Result
-![CUDA Result](images/cuda_result.png)
-
----
-
-# Experimental Configuration
-
-| Parameter | Value |
+| Parameter | Configuration |
 |---|---|
-| Matrix size | 4000 × 4000 |
+| Matrix dimensions | 4000 × 4000 |
 | Operation | Matrix multiplication |
-| Sequential | C |
-| Shared-memory parallelism | OpenMP |
-| Distributed-memory parallelism | MPI |
-| GPU acceleration | CUDA |
+| Sequential implementation | C |
+| CPU parallel implementation | OpenMP |
+| Distributed implementation | MPI |
+| GPU implementation | CUDA |
 | OpenMP threads | 8 |
 | MPI processes | 4 |
 | Verification value | C[0][0] = 4000.00 |
 
----
+### 5. Performance Results
 
-# Performance Benchmarks
+The following values were obtained during the experiment.
 
-## Overall Performance
-
-| Implementation | Time (s) | Speedup | GFLOPS |
+| Implementation | Execution Time (s) | Speedup | GFLOPS |
 |---|---:|---:|---:|
-| Sequential | 348.02 | 1.00× | 0.37 |
+| Sequential C | 348.02 | 1.00× | 0.37 |
 | OpenMP | 132.46 | 2.63× | 0.97 |
 | MPI | 92.98 | 3.74× | 1.38 |
 | CUDA | 0.165 | 2109.18× | 775.74 |
 
-### Execution Time
+All implementations reported the verification result:
 
-![Execution Time Comparison](images/execution_time_chart.png)
+**C[0][0] = 4000.00**
 
-### Speedup
+### 6. Performance Evaluation
 
-![Speedup Comparison](images/speedup_chart.png)
+#### Execution Time
 
-### GFLOPS Throughput
+The measured execution times indicate that parallel processing reduced the computation time compared with sequential execution.
 
-![GFLOPS Throughput Comparison](images/gflops_throughput_chart.png)
+- Sequential C: 348.02 seconds
+- OpenMP: 132.46 seconds
+- MPI: 92.98 seconds
+- CUDA: 0.165 seconds
 
-### Matrix Scaling / Architecture Comparison
+CUDA recorded the lowest execution time in this experiment.
 
-![Matrix Scaling Comparison](images/matrix_scaling_chart.png)
+#### Speedup
 
-### Combined Performance Comparison
-
-![Combined Performance Comparison](images/performance_comparison_charts.png)
-
----
-
-# Performance Analysis
-
-## Execution Time
-
-The measured execution times show a substantial reduction as parallelism and specialized hardware are introduced.
-
-- Sequential: **348.02 seconds**
-- OpenMP: **132.46 seconds**
-- MPI: **92.98 seconds**
-- CUDA: **0.165 seconds**
-
-The CUDA implementation has a dramatically lower measured execution time in this experiment.
-
-## Speedup
-
-Speedup is calculated relative to the sequential implementation:
+Speedup represents the improvement in execution time relative to the sequential implementation.
 
 \[
 Speedup = \frac{T_{sequential}}{T_{parallel}}
 \]
 
-Measured speedups:
+Recorded speedups:
 
-- OpenMP: **2.63×**
-- MPI: **3.74×**
-- CUDA: **2109.18×**
+- OpenMP: 2.63×
+- MPI: 3.74×
+- CUDA: 2109.18×
 
-## GFLOPS
+#### Computational Throughput
 
-The measured throughput values are:
+GFLOPS (Giga Floating Point Operations Per Second) measures computational throughput.
 
-- Sequential: **0.37 GFLOPS**
-- OpenMP: **0.97 GFLOPS**
-- MPI: **1.38 GFLOPS**
-- CUDA: **775.74 GFLOPS**
+Recorded values:
 
-These values illustrate the difference between general-purpose CPU execution and massively parallel GPU execution for this workload.
+- Sequential C: 0.37 GFLOPS
+- OpenMP: 0.97 GFLOPS
+- MPI: 1.38 GFLOPS
+- CUDA: 775.74 GFLOPS
 
----
+The results show substantial differences in measured throughput between CPU-based and GPU-based implementations.
 
-# Visualizations
+### 7. Graphical Analysis
 
-The repository contains generated charts for:
+The experiment includes visual representations of the measured performance.
 
-1. Execution time
-2. Speedup
-3. GFLOPS throughput
-4. Architecture comparison
-5. Combined performance comparison
+The `images/` directory contains:
 
-All charts are stored in the `images/` directory and are embedded directly in this README.
+| Image | Description |
+|---|---|
+| `execution_time_chart.png` | Execution time comparison |
+| `speedup_chart.png` | Speedup comparison |
+| `gflops_throughput_chart.png` | Computational throughput |
+| `matrix_scaling_chart.png` | Matrix scaling comparison |
+| `performance_comparison_charts.png` | Combined performance analysis |
+| `sequential.png` | Sequential execution |
+| `openmp.png` | OpenMP execution |
+| `openmp_htop.png` | CPU thread utilisation |
+| `mpi_ping.png` | MPI ping experiment |
+| `mpi_send_recv.png` | MPI communication |
+| `mpi_result.png` | MPI execution result |
+| `cuda_environment.png` | CUDA environment |
+| `cuda_source_code.png` | CUDA source code |
+| `cuda_result.png` | CUDA execution result |
 
----
-
-# Source Code and Execution
-
-## Sequential
-
-```bash
-gcc -O2 src/sequential/matrix_sequential.c -o sequential
-./sequential
-```
-
-## OpenMP
-
-```bash
-gcc -O2 -fopenmp src/openmp/matrix_openmp.c -o openmp
-export OMP_NUM_THREADS=8
-./openmp
-```
-
-## MPI
-
-```bash
-mpicc -O2 src/mpi/matrix_mpi.c -o mpi_matrix_mul
-mpirun -np 4 ./mpi_matrix_mul
-```
-
-Optional host-file execution:
-
-```bash
-mpirun --hostfile hostfile -np 4 ./mpi_matrix_mul
-```
-
-## CUDA
-
-```bash
-nvcc -O2 src/cuda/matrix_cuda.cu -o cuda_matrix_mul
-./cuda_matrix_mul
-```
-
----
-
-# Repository Structure
+### 8. Repository Organisation
 
 ```text
-pgc/
+PGC-Experiment-1-Parallel-Matrix-Multiplication/
 │
 ├── README.md
 ├── .gitignore
@@ -379,7 +233,10 @@ pgc/
 │   ├── openmp_htop.png
 │   ├── mpi_ping.png
 │   ├── mpi_send_recv.png
-│   └── mpi_result.png
+│   ├── mpi_result.png
+│   ├── cuda_environment.png
+│   ├── cuda_source_code.png
+│   └── cuda_result.png
 │
 └── src/
     ├── cuda/
@@ -396,142 +253,88 @@ pgc/
         └── matrix_sequential.c
 ```
 
----
+### 9. Result Verification
 
-# Verification Results
+The implementations were evaluated using the same matrix multiplication workload.
 
-All implementations use the same matrix multiplication problem and verify the resulting matrix.
-
-The expected verification value used in the benchmark is:
+The expected verification value was:
 
 ```text
 C[0][0] = 4000.00
 ```
 
-## Sequential Verification
+The reported results indicate that all four approaches produced the expected verification value.
 
-![Sequential Verification](images/sequential.png)
-
-## OpenMP Verification
-
-![OpenMP Verification](images/openmp.png)
-
-## MPI Verification
-
-![MPI Verification](images/mpi_result.png)
-
----
-
-# Architecture Comparison
+### 10. Architecture Comparison
 
 | Feature | Sequential C | OpenMP | MPI | CUDA |
 |---|---|---|---|---|
 | Execution model | Sequential | Shared memory | Distributed memory | GPU parallel |
-| Processing unit | CPU | CPU cores/threads | Multiple MPI processes | GPU threads |
-| Parallelism | None | Thread-level | Process-level | Massive thread-level |
-| Memory model | Shared CPU memory | Shared memory | Distributed memory | GPU device memory |
-| Main tool | GCC | GCC + OpenMP | MPI | NVIDIA CUDA |
-| Experimental time | 348.02 s | 132.46 s | 92.98 s | 0.165 s |
+| Processing unit | CPU | CPU threads | MPI processes | GPU threads |
+| Parallelism | None | Thread-level | Process-level | Massive parallelism |
+| Memory model | CPU memory | Shared memory | Distributed memory | GPU memory |
+| Main technology | GCC | OpenMP | MPI | CUDA |
 | Speedup | 1.00× | 2.63× | 3.74× | 2109.18× |
-| GFLOPS | 0.37 | 0.97 | 1.38 | 775.74 |
 
----
+### 11. Reproducing the Experiment
 
-# Reproducibility
-
-To reproduce the experiment:
-
-### 1. Clone the repository
+Clone the repository:
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
-cd <YOUR_REPOSITORY_NAME>
+git clone https://github.com/shravyasa6/PGC-Experiment-1-Parallel-Matrix-Multiplication.git
+cd PGC-Experiment-1-Parallel-Matrix-Multiplication
 ```
 
-### 2. Compile and run Sequential C
+Compile and execute the implementations using the commands described in Section 3.
 
-```bash
-gcc -O2 src/sequential/matrix_sequential.c -o sequential
-./sequential
-```
-
-### 3. Compile and run OpenMP
-
-```bash
-gcc -O2 -fopenmp src/openmp/matrix_openmp.c -o openmp
-export OMP_NUM_THREADS=8
-./openmp
-```
-
-### 4. Compile and run MPI
-
-```bash
-mpicc -O2 src/mpi/matrix_mpi.c -o mpi_matrix_mul
-mpirun -np 4 ./mpi_matrix_mul
-```
-
-### 5. Compile and run CUDA
-
-```bash
-nvcc -O2 src/cuda/matrix_cuda.cu -o cuda_matrix_mul
-./cuda_matrix_mul
-```
-
-### 6. Generate charts
+To regenerate the performance graphs:
 
 ```bash
 python3 generate_charts.py
 ```
 
----
+**Requirements:**
+- GCC compiler
+- OpenMP support
+- MPI implementation
+- NVIDIA CUDA Toolkit
+- Compatible NVIDIA GPU
+- Python
 
-# Academic Observations
+### 12. Key Observations
 
-The experiment demonstrates four different approaches to parallel computation:
+The experiment highlights the differences between four computing approaches:
 
-- **Sequential C** establishes the baseline performance.
-- **OpenMP** improves performance by using multiple CPU threads in a shared-memory environment.
-- **MPI** distributes computation among multiple processes and can extend across multiple machines.
-- **CUDA** exploits large-scale GPU parallelism and provides very high throughput for this matrix workload.
+1. **Sequential C:** Provides a baseline for measuring performance.
+2. **OpenMP:** Improves CPU performance by distributing work across multiple threads.
+3. **MPI:** Uses multiple processes to divide computational tasks.
+4. **CUDA:** Utilises GPU parallelism to achieve high computational throughput.
 
-The results also demonstrate that execution time and throughput depend strongly on the architecture and programming model used.
+The measured results demonstrate that the choice of computing architecture can significantly influence the performance of large matrix operations.
 
----
+### 13. Conclusion
 
-# Conclusion
+This experiment provided a comparative study of sequential processing, shared-memory parallelism, distributed-memory computing and GPU acceleration.
 
-This project provides a practical comparison of sequential, shared-memory, distributed-memory, and GPU-based matrix multiplication.
+For the 4000 × 4000 matrix multiplication workload, CUDA recorded the highest measured performance, followed by MPI, OpenMP and Sequential C.
 
-For the measured 4000 × 4000 workload, the recorded execution times were:
+The experiment helped demonstrate the practical applications of C programming, OpenMP, MPI and CUDA in parallel and GPU computing.
 
-```text
-Sequential : 348.02 s
-OpenMP     : 132.46 s
-MPI        : 92.98 s
-CUDA       : 0.165 s
-```
+### Technologies Used
 
-The experiment demonstrates how different parallel programming models can be applied to the same computational problem and how their measured performance can differ substantially.
-
----
-
-## Technologies Used
-
-- C
+- C Programming
 - OpenMP
 - MPI
-- CUDA
-- GCC
+- NVIDIA CUDA
+- GCC Compiler
 - NVIDIA CUDA Toolkit
 - Python
-- Git & GitHub
+- Git and GitHub
 
 ---
 
-## Project Type
+**Project Category:** Parallel and GPU Computing Laboratory
 
-**Parallel and GPU Computing Laboratory Project**
+**Experiment:** 4000 × 4000 Matrix Multiplication Performance Analysis
 
-**Workload:** 4000 × 4000 Matrix Multiplication
-
-**Implementations:** Sequential C, OpenMP, MPI, CUDA
+**Implementation Models:** Sequential C, OpenMP, MPI and CUDA
